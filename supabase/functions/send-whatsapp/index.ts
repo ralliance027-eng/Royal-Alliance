@@ -2,6 +2,16 @@ import { createClient } from 'npm:@supabase/supabase-js@2.57.0';
 import { corsHeadersFor, isOriginAllowed } from '../_shared/cors.ts';
 
 type StaffProfile = { id: string; role: string; status: string };
+function addJiAfterRecipientName(message: string, name: string): string {
+  const clean = String(name || '').trim();
+  if (!clean) return message;
+  const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\type MemberRecord = {');
+  return String(message || '').replace(
+    new RegExp(`(^|[^\\p{L}\\p{N}])(${escaped})(?!\\s+ji\\b)(?=[,!.?\\s]|$)`, 'giu'),
+    '$1$2 ji',
+  );
+}
+
 type MemberRecord = {
   id: string;
   full_name: string;
@@ -184,6 +194,10 @@ Deno.serve(async (req: Request) => {
       templateName = 'manual_text';
     } else {
       throw new Error('Unsupported notification type');
+    }
+
+    if (body.type === 'manual' && recipient?.full_name) {
+      manualMessage = addJiAfterRecipientName(manualMessage || '', recipient.full_name);
     }
 
     if (!recipient?.mobile) throw new Error('The selected record has no saved mobile number');
